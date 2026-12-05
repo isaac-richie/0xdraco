@@ -123,6 +123,12 @@ body.three { background: #0b0610; color: var(--paper); }
   .three .card { background: rgba(14, 9, 13, .84); }
   .nav { background: rgba(20, 17, 15, .88); }
 }
+/* touch: comfortable tap targets and readable micro labels */
+@media (pointer: coarse), (max-width: 760px) {
+  .seal, .sound-toggle { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .foot a { display: inline-block; padding: 12px 0; }
+  .three .stat span, .three .card .meta { font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .three .duel-cta { opacity: 1; visibility: visible; }
 }
