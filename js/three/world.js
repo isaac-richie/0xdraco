@@ -406,11 +406,21 @@ function makeSky(scene) {
   sun.position.copy(SUN_DIR).multiplyScalar(820); sun.lookAt(0, 0, 0); sky.add(sun);
 
   // ink cloud bands across the sun
-  const cm = new THREE.MeshBasicMaterial({ color: '#1a0b16', fog: false, transparent: true, opacity: .85 });
+  // soft ink-wash strokes: feathered top and bottom, tapered ends, so they read as cloud, not a hard bar
+  const cc = document.createElement('canvas'); cc.width = 512; cc.height = 64;
+  const cx = cc.getContext('2d');
+  for (let i = 0; i < 70; i++) {
+    const x = 40 + Math.random() * 432, y = 32 + (Math.random() - .5) * 14, r = 10 + Math.random() * 18;
+    const taper = Math.sin(Math.PI * (x / 512)) ** .7;
+    const gr = cx.createRadialGradient(x, y, 0, x, y, r * taper + 2);
+    gr.addColorStop(0, `rgba(255,255,255,${.28 * taper})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 512, 64);
+  }
+  const cm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cc), color: '#1a0b16', fog: false, transparent: true, opacity: .8, depthWrite: false });
   const clouds = [];
   [[-60, 40, 260, 9], [70, 72, 200, 6], [-10, 108, 300, 7], [120, 20, 180, 5], [-150, 90, 160, 5]].forEach(([x, y, w, h]) => {
-    const c = new THREE.Mesh(new THREE.CapsuleGeometry(h, w, 4, 12), cm);
-    c.rotation.z = Math.PI / 2; c.position.set(x, y, -800); sky.add(c); clouds.push(c);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.3, h * 4.2), cm);
+    c.position.set(x, y, -800); sky.add(c); clouds.push(c);
   });
 
   const sg = new THREE.BufferGeometry(), sp = [];

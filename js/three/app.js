@@ -3,8 +3,8 @@
    between stations, per-section choreography, UI, sound.
    ========================================================================== */
 import * as THREE from 'three';
-import { buildWorld, ST, shurikenMesh } from './world.js?v=13';
-import { createPipeline, loadHDRI, createAtmosphere, blendLook } from './cinema.js?v=13';
+import { buildWorld, ST, shurikenMesh } from './world.js?v=14';
+import { createPipeline, loadHDRI, createAtmosphere, blendLook } from './cinema.js?v=14';
 import { loadCast, Character, manager, TEMPO } from './characters.js?v=12';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -694,6 +694,7 @@ function grade(dt, t) {
   const wa = WEATHER[lookA], wb = WEATHER[lookB], W = {};
   for (const key in wa) W[key] = lerp(wa[key], wb[key], lookT);
   if (focus === 'duel') W.rain = range(prog.duel, .22, .36) * (1 - range(prog.duel, .9, 1) * .5);
+  W.groundY = A.duel ? A.duel.y : 0;
   atmo.update(t, dt, camera, L, W);
   // focus pull
   const [p, h, rng, bokeh] = FOCUS[focus]();

@@ -206,6 +206,21 @@ export function createAtmosphere(scene, { mobile }) {
   const rain = new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({ color: '#c8d4ff', transparent: true, opacity: 0, depthWrite: false }));
   rain.frustumCulled = false; group.add(rain);
 
+  // rain splashes: rings that open on the ground where drops land, around the spot the camera watches
+  const rc = document.createElement('canvas'); rc.width = rc.height = 64;
+  const rx = rc.getContext('2d'); rx.strokeStyle = 'rgba(255,255,255,1)'; rx.lineWidth = 3;
+  rx.beginPath(); rx.arc(32, 32, 27, 0, Math.PI * 2); rx.stroke();
+  rx.globalAlpha = .45; rx.lineWidth = 2; rx.beginPath(); rx.arc(32, 32, 17, 0, Math.PI * 2); rx.stroke();
+  const SN = mobile ? 130 : 340;
+  const splashGeo = new THREE.PlaneGeometry(1, 1); splashGeo.rotateX(-Math.PI / 2);
+  const splashMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rc), color: '#d8e2ff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  const splashes = new THREE.InstancedMesh(splashGeo, splashMat, SN);
+  splashes.frustumCulled = false; splashes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(splashes);
+  const sLife = new Float32Array(SN).map(() => Math.random()), sPos = new Float32Array(SN * 2), sSize = new Float32Array(SN);
+  const sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), sv = new THREE.Vector3(), ss = new THREE.Vector3(), sc = new THREE.Vector3();
+  const sCol = new THREE.Color();
+  splashes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(SN * 3), 3);
+
   // light shafts: soft additive cones (dojo / bamboo)
   const shaftMat = new THREE.MeshBasicMaterial({ color: '#ffc890', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const shafts = new THREE.Group(); group.add(shafts);
@@ -255,6 +270,27 @@ export function createAtmosphere(scene, { mobile }) {
         }
         rgeo.attributes.position.needsUpdate = true;
         rain.position.set(cam.position.x, cam.position.y - 8, cam.position.z - 6);
+      }
+      // splashes: each ring lives ~0.35 s, widening and fading; dead ones respawn near where the camera looks
+      splashes.visible = weather.rain > .01;
+      if (splashes.visible) {
+        splashMat.opacity = Math.min(1, weather.rain * 1.4);
+        cam.getWorldDirection(sc); sc.y = 0; sc.normalize();
+        const cx = cam.position.x + sc.x * 9, cz = cam.position.z + sc.z * 9, gy = (weather.groundY || 0) + .03;
+        for (let i = 0; i < SN; i++) {
+          let l = sLife[i] + dt / .28;
+          if (l >= 1) {
+            l = Math.random() * .2;
+            const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 9;
+            sPos[i * 2] = cx + Math.cos(a) * r; sPos[i * 2 + 1] = cz + Math.sin(a) * r * .8; sSize[i] = .07 + Math.random() * .1;
+          }
+          sLife[i] = l;
+          const k = Math.sin(l * Math.PI * .5), w = sSize[i] * (.3 + k * 1.4);
+          sm.compose(sv.set(sPos[i * 2], gy, sPos[i * 2 + 1]), sq, ss.set(w, 1, w));
+          splashes.setMatrixAt(i, sm);
+          sCol.setScalar((1 - l) * (1 - l)); splashes.setColorAt(i, sCol);
+        }
+        splashes.instanceMatrix.needsUpdate = true; splashes.instanceColor.needsUpdate = true;
       }
       // petals: gusting wind, a slow fall and a flutter; wrap round a box that follows the camera
       const pa = weather.petals || 0;
